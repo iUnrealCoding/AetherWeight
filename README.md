@@ -11,12 +11,15 @@ A local-first weight intelligence application for exploring longitudinal measure
 - Constant-velocity Kalman filter and Rauch–Tung–Striebel smoother, including smoothed velocity and uncertainty
 - PELT change-point segmentation, approximate Bayesian online change probabilities, and regime summaries
 - Irregular-sample Lomb–Scargle periodograms and Haar wavelet decomposition/denoising
-- Dynamic Time Warping and recurrence quantification with bounded memory and deterministic sampling
+- Normalized, band-constrained Dynamic Time Warping for recent-vs-historical shape similarity
+- Phase-space recurrence quantification (embedding, delay vectors, Theiler exclusion) with bounded memory and deterministic sampling
 - Residual block-bootstrap Monte Carlo forecasts, held-out error interval widening, and ensemble model scoring
 - Expanding-window replay and historical forecast tournament metrics
-- Client-side PDF and CSV exports
+- Client-side PDF intelligence reports covering forecasts, change points, regimes, Bayesian probabilities, cycles, wavelets, recurrence, DTW, and historical replay
+- CSV exports with spreadsheet-formula injection protection
 - CSV, TSV, JSON, ZIP, and Apple Health body-mass XML imports
 - Worker-based analysis, so the main interface remains responsive during statistical computation
+- Browser security headers (CSP, frame protection, MIME sniffing protection, referrer policy, HSTS, and restrictive permissions policy)
 
 ## Privacy and data handling
 
@@ -45,7 +48,7 @@ npm run build
 npm run test:e2e
 ```
 
-The CI workflow runs the dependency audit, TypeScript check, unit tests, production build through the Playwright web server, and Chromium browser acceptance suite.
+The CI workflow runs the dependency audit, TypeScript check, unit tests, and Chromium browser acceptance suite. The production build itself also runs the TypeScript and unit suites before bundling. Browser acceptance covers navigation, worker output, imports, PDF export, advanced analysis views, accessibility, mobile overflow, and startup performance.
 
 ## Analysis modules
 
