@@ -4,20 +4,28 @@ Weight intelligence and longitudinal analysis.
 
 Production application: https://aetherweight.vercel.app
 
-## Repository
-This repository contains a dependency-light TypeScript statistical engine and CI verification pipeline. The production web application is deployed separately; repository presence does not imply that every research method has been integrated into the live UI.
+## Repository scope
+
+This repository contains the TypeScript analysis engine and CI verification pipeline. The production web application is deployed separately; these modules are not yet wired into every screen of the live application.
 
 ## Development
-Requires Node.js 20+.
+
+Requires Node.js 20.19+.
 - `npm install`
 - `npm run typecheck`
 - `npm test`
 
-## Methods
-- Constant-velocity Kalman filtering and Rauch–Tung–Striebel smoothing
-- Penalized change-point segmentation and Bayesian online change probabilities
-- Regime summaries, irregular-sample Lomb–Scargle periodograms
-- Dynamic Time Warping and recurrence quantification
-- Residual bootstrap forecast intervals and expanding-window historical replay
+## Analysis modules
 
-Forecasts are estimates, not medical advice. Validate assumptions and calibration on representative, leakage-free data before operational use.
+- Constant-velocity Kalman filter and full two-state Rauch–Tung–Striebel smoother, including smoothed velocity and uncertainty
+- Penalized change-point segmentation and Bayesian online change probabilities
+- Regime summaries and confidence heuristics
+- Irregular-sample Lomb–Scargle periodograms and Haar wavelet decomposition/denoising
+- Dynamic Time Warping and recurrence quantification
+- Residual bootstrap Monte Carlo forecasts, held-out conformal interval widening, and expanding-window replay
+- Cross-validated drift, linear, Kalman and median-drift ensemble with historical tournament scoring
+- Web Worker analysis entry point and typed worker client
+- Print-ready HTML reports and client-side PDF generation
+- Spreadsheet formula-injection-safe CSV cell serialization
+
+Forecast intervals and regime confidence are empirical model outputs, not guarantees. They require representative out-of-sample validation before being used operationally. Forecasts are not medical advice.
