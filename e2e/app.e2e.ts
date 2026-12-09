@@ -27,3 +27,17 @@ test("passes automated WCAG 2.1 AA axe checks on the overview",async({page})=>{
  const results=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
  expect(results.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))).toEqual([]);
 });
+
+test("workspace views remain accessible across navigation",async({page})=>{
+ for(const tab of ["Analysis","Discoveries","Forecast lab","Reports","Import"]){
+  await page.getByRole("button",{name:tab,exact:true}).click();
+  const results=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+  expect(results.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length})),tab).toEqual([]);
+ }
+});
+test("initial document reaches DOM ready within the performance budget",async({page})=>{
+ const timing=await page.evaluate(()=>{const n=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;return{domReady:n.domContentLoadedEventEnd,response:n.responseEnd,transfer:n.transferSize}});
+ expect(timing.domReady).toBeLessThan(2500);
+ expect(timing.response).toBeLessThan(2000);
+ expect(timing.transfer).toBeLessThan(1_000_000);
+});
