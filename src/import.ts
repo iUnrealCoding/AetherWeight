@@ -24,13 +24,13 @@ export function parseRows(rows:Record<string,unknown>[]):Observation[]{
  }
  return out;
 }
-export function parseJson(text:string):Observation[]{const parsed=JSON.parse(text) as unknown;const rows=Array.isArray(parsed)?parsed:parsed&&typeof parsed==="object"&&"records"in parsed?(parsed as {records:unknown}).records:[];return Array.isArray(rows)?parseRows(rows as Record<string,unknown>[]):[]}
+export function parseJson(text:string):Observation[]{const parsed=JSON.parse(text) as unknown;const rows=Array.isArray(parsed)?parsed:parsed&&typeof parsed==="object"&&"records"in parsed?(parsed as {records:unknown}).records:[];if(!Array.isArray(rows))throw new Error("JSON import must be an array of measurements or an object containing a records array.");const objects=rows.filter((row):row is Record<string,unknown>=>!!row&&typeof row==="object"&&!Array.isArray(row));if(objects.length!==rows.length)throw new Error("Every JSON measurement must be an object with date and weight fields.");return parseRows(objects)}
 export function parseTabular(text:string,name:string):Observation[]{const parsed=Papa.parse<Record<string,unknown>>(text,{header:true,skipEmptyLines:true,delimiter:name.toLowerCase().endsWith(".tsv")?"\t":""});const fatal=parsed.errors.find(e=>e.type==="Quotes"||e.type==="Delimiter");if(fatal)throw new Error(`Could not parse ${name}: ${fatal.message}`);return parseRows(parsed.data)}
 export async function readMeasurementFile(file:File):Promise<Observation[]>{
  if(file.size>MAX_IMPORT_FILE_BYTES)throw new Error("Import file exceeds the 25 MB upload limit.");
  const name=file.name.toLowerCase();
  if(name.endsWith(".zip")){
-  const zip=await JSZip.loadAsync(file,{checkCRC32:true}),entries=Object.values(zip.files).filter(entry=>!entry.dir&&supported(entry.name));
+  const zip=await JSZip.loadAsync(file),entries=Object.values(zip.files).filter(entry=>!entry.dir&&supported(entry.name));
   if(entries.length>MAX_IMPORT_ZIP_ENTRIES)throw new Error(`ZIP imports may contain at most ${MAX_IMPORT_ZIP_ENTRIES} supported files.`);
   const all:Observation[]=[];let expanded=0;
   for(const entry of entries){
