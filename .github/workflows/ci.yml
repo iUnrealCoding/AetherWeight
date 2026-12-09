@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, 'hardening/**']
+    branches: [main, 'hardening/**', 'privacy/**']
   pull_request:
     branches: [main]
 concurrency:
@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: npm run check:privacy
       - run: npm audit --audit-level=moderate
       - run: npm run typecheck
       - run: npm test
