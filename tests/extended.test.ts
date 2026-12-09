@@ -1,7 +1,7 @@
 import {describe,it,expect} from "vitest";
-import {haarWavelet,waveletDenoise,ensembleForecast,evaluateModels,ensembleReplay,expandingReplay,tournament,calibrateForecastIntervals,bootstrapForecast} from "../src";
+import {kalmanRts,haarWavelet,waveletDenoise,ensembleForecast,evaluateModels,ensembleReplay,expandingReplay,tournament,calibrateForecastIntervals,bootstrapForecast} from "../src";
 const series=(n:number,fn:(i:number)=>number)=>Array.from({length:n},(_,i)=>({t:i,value:fn(i)}));
-describe("extended forecasting and signal analysis",()=>{
+describe("extended forecasting and signal analysis",()=>{\n it("RTS smoother estimates latent velocity and finite uncertainty",()=>{const s=kalmanRts(series(60,i=>80-.04*i+(i%2?.15:-.15)));expect(s.at(-1)!.velocity).toBeCloseTo(-.04,1);expect(s.every(p=>Number.isFinite(p.variance)&&p.variance>=0)).toBe(true)});
  it("decomposes a signal into Haar detail levels",()=>{const w=haarWavelet([1,1,1,1,2,2,2,2]);expect(w.length).toBe(3);expect(w[0]!.detail).toHaveLength(4)});
  it("denoises without changing signal length",()=>{const x=[1,1,1.1,10,1,1,1];expect(waveletDenoise(x)).toHaveLength(x.length)});
  it("produces normalized model weights",()=>{const s=evaluateModels(series(100,i=>80-.02*i+Math.sin(i/5)),7,30);expect(s.reduce((a,b)=>a+b.weight,0)).toBeCloseTo(1,6);expect(s.every(v=>v.weight>=0)).toBe(true)});
