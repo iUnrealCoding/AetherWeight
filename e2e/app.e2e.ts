@@ -1,0 +1,29 @@
+import {test,expect} from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+test.beforeEach(async({page})=>{await page.goto("/");await expect(page).toHaveTitle(/AetherWeight/);});
+test("dashboard runs worker analysis and navigates to every workspace",async({page})=>{
+ await expect(page.getByRole("heading",{name:"Overview"})).toBeVisible();
+ await expect(page.locator(".pipeline-row").filter({hasText:"Statistical engine"})).toContainText("Complete",{timeout:20000});
+ for(const tab of ["Analysis","Discoveries","Forecast lab","Reports","Import"]){await page.getByRole("button",{name:tab,exact:true}).click();await expect(page.getByRole("heading",{name:tab})).toBeVisible()}
+ await page.getByRole("button",{name:"Forecast lab",exact:true}).click();
+ await expect(page.getByText("Calibrated Monte Carlo projection")).toBeVisible();
+});
+test("imports CSV locally and exports a PDF report",async({page})=>{
+ await page.getByRole("button",{name:"Import",exact:true}).click();
+ await page.locator('input[type="file"]').setInputFiles({name:"weights.csv",mimeType:"text/csv",buffer:Buffer.from("date,weight_kg\n2026-01-01,82\n2026-01-02,81.9\n2026-01-03,81.8\n2026-01-04,81.7\n2026-01-05,81.6")});
+ await expect(page.getByText(/Imported 5 unique measurements/)).toBeVisible();
+ await page.getByRole("button",{name:"Reports",exact:true}).click();
+ const download=page.waitForEvent("download");
+ await page.getByRole("button",{name:/Generate PDF/}).click();
+ const file=await download;expect(file.suggestedFilename()).toBe("aetherweight-intelligence-report.pdf");
+});
+test("keeps the mobile layout within the viewport",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ const dimensions=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
+ expect(dimensions.document).toBeLessThanOrEqual(dimensions.width);
+ expect(dimensions.body).toBeLessThanOrEqual(dimensions.width);
+});
+test("passes automated WCAG 2.1 AA axe checks on the overview",async({page})=>{
+ const results=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa"]).analyze();
+ expect(results.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length}))).toEqual([]);
+});
