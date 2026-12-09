@@ -23,9 +23,9 @@ A local-first weight intelligence application for exploring longitudinal measure
 
 ## Privacy and data handling
 
-Measurements are processed in the browser. The current application does not require an account or upload measurement data to an AetherWeight backend. Data imported into the application is held in the active browser session; refreshes or closing the tab may discard it. Export files are created locally by the browser.
+Measurements are processed in the browser. The current application does not require an account and has no AetherWeight data-ingestion backend. Imported measurements are passed to a same-origin Web Worker for local analysis; the application does not send measurement records to GitHub, analytics, telemetry, or a remote API. Data is held in the active browser session; refreshing or closing the tab may discard it. CSV and PDF exports are generated locally by the browser.
 
-The GitHub repository is intentionally public. Do not commit personal measurement files, credentials, API keys, or other private information.
+The GitHub repository is intentionally public. Real health exports, GPX routes, weight-history files, credentials, API keys, and other private information must never be committed. The repository includes ignore rules for common health-export paths and a CI privacy check that flags likely personal export files. Automated tests must use synthetic fixtures only. The privacy check is an additional guardrail, not a substitute for keeping private files outside the repository.
 
 ## Import and processing limits
 
@@ -42,13 +42,14 @@ Requires Node.js 22.x, matching the CI and deployment runtime.
 ```bash
 npm install
 npm run dev
+npm run check:privacy
 npm run typecheck
 npm test
 npm run build
 npm run test:e2e
 ```
 
-The CI workflow runs the dependency audit, TypeScript check, unit tests, and Chromium browser acceptance suite. The production build itself also runs the TypeScript and unit suites before bundling. Browser acceptance covers navigation, worker output, imports, PDF export, advanced analysis views, accessibility, mobile overflow, and startup performance.
+The CI workflow first checks tracked files for likely personal health exports, then runs the dependency audit, TypeScript check, unit tests, and Chromium browser acceptance suite. The production build itself also runs the TypeScript and unit suites before bundling. Browser acceptance covers navigation, worker output, imports, PDF export, advanced analysis views, accessibility, mobile overflow, and startup performance.
 
 ## Analysis modules
 
