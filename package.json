@@ -6,8 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "build": "tsc --noEmit && vite build"
+    "test:watch": "vitest"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
