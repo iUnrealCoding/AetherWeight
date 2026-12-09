@@ -1,2 +1,29 @@
 export interface Rqa{recurrenceRate:number;determinism:number;meanDiagonal:number;recurrencePoints:number}
-export function recurrenceQuantification(x:number[],radius?:number,minDiagonal=2):Rqa{const n=x.length;if(n<3)return{recurrenceRate:0,determinism:0,meanDiagonal:0,recurrencePoints:0};const r=radius??(Math.sqrt(x.reduce((s,v)=>s+v*v,0)/n)*.2),matrix=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i!==j&&Math.abs(x[i]!-x[j]!)<=r));let total=0,diag=0,lines=0,lineSum=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(matrix[i]![j])total++;for(let k=-(n-1);k<n;k++){let run=0;for(let i=Math.max(0,-k);i<Math.min(n,n-k);i++){if(matrix[i]![i+k])run++;else{if(run>=minDiagonal){diag+=run;lines++;lineSum+=run}run=0}}if(run>=minDiagonal){diag+=run;lines++;lineSum+=run}}return{recurrenceRate:total/(n*(n-1)/2),determinism:total?diag/total:0,meanDiagonal:lines?lineSum/lines:0,recurrencePoints:total}}
+export const MAX_RQA_SAMPLES=2500;
+/**
+ * Recurrence quantification using an upper-triangular scan. The default radius
+ * is based on centered standard deviation (not RMS around zero), so changing
+ * the absolute weight level does not make every point recurrent. Large series
+ * are deterministically downsampled to bound quadratic work and memory.
+ */
+export function recurrenceQuantification(x:number[],radius?:number,minDiagonal=2):Rqa{
+ const finite=x.filter(Number.isFinite),n0=finite.length;
+ if(n0<3)return{recurrenceRate:0,determinism:0,meanDiagonal:0,recurrencePoints:0};
+ const values=n0>MAX_RQA_SAMPLES?Array.from({length:MAX_RQA_SAMPLES},(_,i)=>finite[Math.round(i*(n0-1)/(MAX_RQA_SAMPLES-1))]!):finite;
+ const n=values.length,mean=values.reduce((s,v)=>s+v,0)/n;
+ const variance=values.reduce((s,v)=>s+(v-mean)**2,0)/n;
+ const threshold=Number.isFinite(radius)&&radius!>0?radius!:Math.max(1e-9,.2*Math.sqrt(variance));
+ const minLine=Math.max(2,Math.floor(Number.isFinite(minDiagonal)?minDiagonal:2));
+ let total=0,diagonalPoints=0,lineCount=0,lineSum=0;
+ // Only positive offsets are scanned, so each unordered pair is counted once.
+ for(let offset=1;offset<n;offset++){
+  let run=0;
+  for(let i=0;i<n-offset;i++){
+   if(Math.abs(values[i]!-values[i+offset]!)<=threshold){total++;run++}
+   else{if(run>=minLine){diagonalPoints+=run;lineCount++;lineSum+=run}run=0}
+  }
+  if(run>=minLine){diagonalPoints+=run;lineCount++;lineSum+=run}
+ }
+ const pairs=n*(n-1)/2;
+ return{recurrenceRate:total/pairs,determinism:total?Math.min(1,diagonalPoints/total):0,meanDiagonal:lineCount?lineSum/lineCount:0,recurrencePoints:total};
+}
