@@ -38,6 +38,14 @@ export function parseDateMilliseconds(raw:string):number{
  }
  return Date.parse(value);
 }
+/** Preserve the calendar date written by the source for day-level records.
+ * Converting a local timestamp to UTC before flooring can move readings just
+ * after local midnight onto the previous day. */
+export function parseDateDay(raw:string):number{
+ const value=raw.trim(),calendar=value.match(/^(\\d{4}-\\d{2}-\\d{2})[ T]/);
+ if(calendar){const day=Date.parse(calendar[1]+"T00:00:00Z")/DAY;return Number.isFinite(day)?Math.floor(day):NaN}
+ const milliseconds=parseDateMilliseconds(value);return Number.isFinite(milliseconds)?Math.floor(milliseconds/DAY):NaN;
+}
 const supported=(name:string)=>/\.(csv|tsv|json|xml)$/i.test(name);
 function enforceTextSize(text:string,name:string){if(new TextEncoder().encode(text).byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`The expanded file ${name} exceeds the 250 MB per-file import limit.`)}
 export function parseRows(rows:Record<string,unknown>[]):Observation[]{
@@ -48,7 +56,7 @@ export function parseRows(rows:Record<string,unknown>[]):Observation[]{
   if(!dateKey||!weightKey)continue;
   const rawDate=row[dateKey],rawText=String(rawDate).trim(),numeric=Number(rawDate),rawValue=Number(row[weightKey]);let t:number;
   if((typeof rawDate==="number"||/^\d+(\.\d+)?$/.test(rawText))&&Number.isFinite(numeric)){t=numeric>1e12?numeric/DAY:numeric>1e9?numeric/86400:numeric>20000&&numeric<100000?numeric-25569:numeric}
-  else{const parsed=parseDateMilliseconds(rawText);t=Number.isFinite(parsed)?parsed/DAY:NaN}
+  else{t=parseDateDay(rawText)}
   const unit=String(unitKey?row[unitKey]:weightKey.toLowerCase().includes("lb")?"lb":"kg").toLowerCase(),value=unit.includes("lb")||unit.includes("pound")?rawValue*.45359237:rawValue;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
   if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} valid measurements can be analyzed at once.`);
@@ -71,7 +79,7 @@ function parseAppleHealthXml(text:string):Observation[]{
   for(const attr of match[1]!.matchAll(/([\w:.-]+)\s*=\s*(["'])(.*?)\2/g))attributes[attr[1]!]=attr[3]!;
   if(attributes.type!=="HKQuantityTypeIdentifierBodyMass")continue;
   bodyMassRecords++;
-  const t=parseDateMilliseconds(attributes.startDate??"")/DAY,v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
+  const t=parseDateDay(attributes.startDate??""),v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
   if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
  }
