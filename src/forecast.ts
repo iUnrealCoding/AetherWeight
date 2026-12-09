@@ -6,8 +6,10 @@ export function bootstrapForecast(data:Observation[],o:ForecastOptions={}):Forec
 /** Inflate bootstrap bands using out-of-sample absolute residuals.
  * Supply errors from prior expanding-window replay only; never calibrate on the
  * same observations used to score the resulting forecast. */
+/** Conformal widening from prior, held-out absolute forecast errors. */
 export function calibrateForecastIntervals(points:ForecastPoint[],outOfSampleErrors:number[],coverage=.8):ForecastPoint[]{
-  if(!outOfSampleErrors.length)return points;
-  const scale=Math.max(1,quantile(outOfSampleErrors.map(Math.abs),Math.min(.999,coverage)));
-  return points.map(p=>{const half=Math.max(p.median-p.lower,p.upper-p.median)*scale;return{...p,lower:Math.max(.01,p.median-half),upper:p.median+half}});
+ if(!outOfSampleErrors.length)return points;
+ const q=Math.min(.999,Math.max(.01,coverage)),sorted=outOfSampleErrors.map(Math.abs).filter(Number.isFinite).sort((a,b)=>a-b);
+ const rank=Math.min(sorted.length-1,Math.ceil((sorted.length+1)*q)-1),radius=sorted[Math.max(0,rank)]??0;
+ return points.map(p=>{const half=Math.max(p.median-p.lower,p.upper-p.median,radius);return{...p,lower:Math.max(.01,p.median-half),upper:p.median+half}});
 }
