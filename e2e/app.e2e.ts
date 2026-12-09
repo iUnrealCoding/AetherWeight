@@ -58,7 +58,7 @@ test("exposes advanced discoveries, regime confidence and historical replay",asy
 
 test("imports Apple Health body-mass XML and rejects entity declarations",async({page})=>{
  await page.getByRole("button",{name:"Import",exact:true}).click();
- const xml='<?xml version="1.0"?><HealthData><Record type="HKQuantityTypeIdentifierBodyMass" value="82.1" unit="kg" startDate="2026-01-01T08:00:00Z"/><Record type="HKQuantityTypeIdentifierBodyMass" value="81.9" unit="kg" startDate="2026-01-02T08:00:00Z"/></HealthData>';
+ const xml='<?xml version="1.0"?><!DOCTYPE HealthData [<!ELEMENT HealthData ANY><!ELEMENT Record EMPTY><!ATTLIST Record type CDATA #REQUIRED unit CDATA #IMPLIED value CDATA #IMPLIED startDate CDATA #IMPLIED>]><HealthData><Record type="HKQuantityTypeIdentifierStepCount" value="9000" unit="count" startDate="2026-01-01T08:00:00Z"/><Record type="HKQuantityTypeIdentifierBodyMass" value="82.1" unit="kg" startDate="2026-01-01T08:00:00Z"/><Record type="HKQuantityTypeIdentifierBodyMass" value="81.9" unit="kg" startDate="2026-01-02T08:00:00Z"/></HealthData>';
  await page.locator('input[type="file"]').setInputFiles({name:"export.xml",mimeType:"application/xml",buffer:Buffer.from(xml)});
  await expect(page.getByText(/Imported 2 unique measurements/)).toBeVisible();
  await page.getByRole("button",{name:"Import",exact:true}).click();
@@ -68,5 +68,5 @@ test("imports Apple Health body-mass XML and rejects entity declarations",async(
  await page.getByRole("button",{name:"Import",exact:true}).click();
  const unsafe='<!DOCTYPE x [<!ENTITY e "x">]><HealthData/>';
  await page.locator('input[type="file"]').setInputFiles({name:"unsafe.xml",mimeType:"application/xml",buffer:Buffer.from(unsafe)});
- await expect(page.getByRole("alert")).toContainText("XML document types and entity declarations are not accepted.");
+ await expect(page.getByRole("alert")).toContainText("XML entity declarations are not accepted.");
 });
