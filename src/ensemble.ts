@@ -1,4 +1,4 @@
-import type {Observation,ForecastPoint} from "./types";import {quantile,slope} from "./statistics";import {kalmanRts} from "./kalman";
+import type {Observation,ForecastPoint} from "./types";import {quantile,slope,mad} from "./statistics";import {kalmanRts} from "./kalman";
 export interface ModelScore{model:string;mae:number;bias:number;weight:number}
 export interface EnsembleForecast{points:ForecastPoint[];scores:ModelScore[]}
 type Predictor=(x:Observation[],t:number)=>number;
@@ -18,4 +18,4 @@ export function evaluateModels(data:Observation[],horizon=7,minTrain=28):ModelSc
  const finite=raw.filter(x=>Number.isFinite(x.mae)),scale=Math.max(1e-6,quantile(finite.map(x=>x.mae),.5)),weights=raw.map(x=>Math.exp(-Math.min(50,x.mae/scale))),total=weights.reduce((a,b)=>a+b,0)||1;
  return raw.map((x,i)=>({...x,weight:weights[i]!/total}));
 }
-export function ensembleForecast(data:Observation[],horizon=30,validationHorizon=7):EnsembleForecast{if(data.length<8)return{points:[],scores:[]};const scores=evaluateModels(data,validationHorizon,Math.max(8,Math.floor(data.length*.45))),active=scores.filter(s=>s.weight>0&&Number.isFinite(s.mae)),points=Array.from({length:horizon},(_,i)=>{const t=data.at(-1)!.t+i+1;let value=0,total=0;for(const s of active){value+=predictors[s.model]!(data,t)*s.weight;total+=s.weight}const median=total?value/total:data.at(-1)!.value,spread=quantile(active.map(s=>s.mae),.5)||0;return{t,median,lower:Math.max(.01,median-1.28*spread),upper:median+1.28*spread}});return{points,scores}}
+export function ensembleForecast(data:Observation[],horizon=30,validationHorizon=7):EnsembleForecast{if(data.length<8)return{points:[],scores:[]};const scores=evaluateModels(data,validationHorizon,Math.max(8,Math.floor(data.length*.45))),active=scores.filter(s=>s.weight>0),points=Array.from({length:horizon},(_,i)=>{const t=data.at(-1)!.t+i+1;let value=0,total=0;for(const s of active){value+=predictors[s.model]!(data,t)*s.weight;total+=s.weight}const median=total?value/total:data.at(-1)!.value,spread=quantile(active.map(s=>s.mae).filter(Number.isFinite),.5)||Math.max(.05,mad(data.slice(-Math.min(30,data.length)).map(p=>p.value)));return{t,median,lower:Math.max(.01,median-1.28*spread),upper:median+1.28*spread}});return{points,scores}}
