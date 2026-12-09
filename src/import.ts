@@ -1,12 +1,13 @@
 import Papa from "papaparse";
 import JSZip from "jszip";
 import type {Observation} from "./types";
+import {MAX_ANALYSIS_OBSERVATIONS} from "./limits";
 const DAY=86400000;
 export const MAX_IMPORT_FILE_BYTES=250*1024*1024;
 export const MAX_IMPORT_EXPANDED_BYTES=500*1024*1024;
 export const MAX_IMPORT_ENTRY_BYTES=250*1024*1024;
 export const MAX_IMPORT_ZIP_ENTRIES=200;
-export const MAX_IMPORT_RECORDS=50000;
+export const MAX_IMPORT_RECORDS=MAX_ANALYSIS_OBSERVATIONS;
 const supported=(name:string)=>/\.(csv|tsv|json|xml)$/i.test(name);
 function enforceTextSize(text:string,name:string){if(new TextEncoder().encode(text).byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`The expanded file ${name} exceeds the 250 MB per-file import limit.`)}
 export function parseRows(rows:Record<string,unknown>[]):Observation[]{
