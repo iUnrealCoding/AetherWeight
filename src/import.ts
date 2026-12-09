@@ -2,12 +2,26 @@ import Papa from "papaparse";
 import JSZip from "jszip";
 import type {Observation} from "./types";
 import {MAX_ANALYSIS_OBSERVATIONS} from "./limits";
+import {median} from "./statistics";
 const DAY=86400000;
 export const MAX_IMPORT_FILE_BYTES=250*1024*1024;
 export const MAX_IMPORT_EXPANDED_BYTES=500*1024*1024;
 export const MAX_IMPORT_ENTRY_BYTES=250*1024*1024;
 export const MAX_IMPORT_ZIP_ENTRIES=200;
 export const MAX_IMPORT_RECORDS=MAX_ANALYSIS_OBSERVATIONS;
+
+/** Collapse same-calendar-day readings deterministically using the median.
+ * This avoids letting ZIP entry order decide which measurement survives and
+ * limits the influence of accidental duplicate or anomalous same-day values. */
+export function collapseDailyObservations(data:Observation[]):Observation[]{
+ const groups=new Map<number,number[]>();
+ for(const point of data){
+  if(!Number.isFinite(point.t)||!Number.isFinite(point.value)||point.value<=0)continue;
+  const day=Math.floor(point.t),values=groups.get(day)??[];
+  values.push(point.value);groups.set(day,values);
+ }
+ return [...groups].map(([t,values])=>({t,value:median(values)})).sort((a,b)=>a.t-b.t);
+}
 
 /**
  * Parse Apple Health's "YYYY-MM-DD HH:mm:ss +HHMM" timestamps.
