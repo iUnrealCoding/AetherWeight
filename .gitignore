@@ -3,3 +3,20 @@ dist/
 coverage/
 *.log
 .DS_Store
+
+# Personal health and activity exports: keep these out of the public repository.
+**/apple_health_export/
+**/health-export*/
+**/health_exports/
+**/personal-data/
+**/private-data/
+**/export.zip
+**/export.xml
+**/export_cda.xml
+**/*.gpx
+**/*.fit
+**/*.tcx
+**/*.healthdata
+**/weight-history*.csv
+**/body-mass*.csv
+**/measurements-private*.csv
