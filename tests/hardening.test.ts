@@ -41,7 +41,7 @@ describe("bounded analysis and import hardening",()=>{
  });
  it("rejects oversized files before attempting to read them",async()=>{
   const file={name:"large.csv",size:MAX_IMPORT_FILE_BYTES+1} as File;
-  await expect(readMeasurementFile(file)).rejects.toThrow(/100 MB/);
+  await expect(readMeasurementFile(file)).rejects.toThrow(/250 MB/);
  });
  it("rejects unsupported file types explicitly",async()=>{
   const file=new File(["data"],"measurements.exe",{type:"application/octet-stream"});
