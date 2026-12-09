@@ -1,0 +1,4 @@
+/// <reference lib="webworker" />
+import {kalmanRts} from "./kalman";import {pelt,bayesianChangeProbability,regimes} from "./changepoints";import {lombScargle} from "./cycles";import {bootstrapForecast} from "./forecast";import {recurrenceQuantification} from "./recurrence";import type {Observation} from "./types";
+self.onmessage=(event:MessageEvent<{id:string;data:Observation[]}>)=>{const{id,data}=event.data;try{const cp=pelt(data);self.postMessage({id,ok:true,result:{smooth:kalmanRts(data),changePoints:cp,bayesianChange:bayesianChangeProbability(data),regimes:regimes(data,cp),cycles:lombScargle(data),forecast:bootstrapForecast(data),recurrence:recurrenceQuantification(data.map(p=>p.value))}})}catch(e){self.postMessage({id,ok:false,error:e instanceof Error?e.message:String(e)})}};
+export {};
