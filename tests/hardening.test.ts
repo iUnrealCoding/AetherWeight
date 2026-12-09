@@ -36,7 +36,10 @@ describe("bounded analysis and import hardening",()=>{
   const rows=Array.from({length:MAX_IMPORT_RECORDS+1},(_,i)=>({date:`2024-01-${String(i%28+1).padStart(2,"0")}`,weight_kg:80}));
   expect(()=>parseRows(rows)).toThrow(/Import limit exceeded/);
  });
- it("rejects malformed JSON measurement arrays instead of throwing on null rows",()=>{\n  expect(()=>parseJson("[null]")).toThrow(/Every JSON measurement must be an object/);\n });\n it("rejects oversized files before attempting to read them",async()=>{
+ it("rejects malformed JSON measurement arrays instead of throwing on null rows",()=>{
+  expect(()=>parseJson("[null]")).toThrow(/Every JSON measurement must be an object/);
+ });
+ it("rejects oversized files before attempting to read them",async()=>{
   const file={name:"large.csv",size:MAX_IMPORT_FILE_BYTES+1} as File;
   await expect(readMeasurementFile(file)).rejects.toThrow(/25 MB/);
  });
