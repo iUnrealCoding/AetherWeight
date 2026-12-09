@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && npm test && vite build",
     "dev": "vite --host 0.0.0.0",
     "test:e2e": "playwright test"
   },
@@ -25,14 +25,15 @@
   },
   "dependencies": {
     "jspdf": "^4.2.1",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "recharts": "^2.15.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "recharts": "^3.11.3",
     "lucide-react": "^0.468.0",
     "papaparse": "^5.5.3",
-    "jszip": "^3.10.1"
+    "jszip": "^3.10.1",
+    "react-is": "^19.2.7"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": "22.x"
   }
 }

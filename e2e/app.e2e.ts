@@ -1,4 +1,5 @@
 import {test,expect} from "@playwright/test";
+import JSZip from "jszip";
 import AxeBuilder from "@axe-core/playwright";
 test.beforeEach(async({page})=>{await page.goto("/");await expect(page).toHaveTitle(/AetherWeight/);});
 test("dashboard runs worker analysis and navigates to every workspace",async({page})=>{
@@ -40,4 +41,32 @@ test("initial document reaches DOM ready within the performance budget",async({p
  expect(timing.domReady).toBeLessThan(2500);
  expect(timing.response).toBeLessThan(2000);
  expect(timing.transfer).toBeLessThan(1_000_000);
+});
+
+test("exposes advanced discoveries, regime confidence and historical replay",async({page})=>{
+ await page.getByRole("button",{name:"Discoveries",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Bayesian change probability"})).toBeVisible();
+ const dtw=page.locator(".discovery").filter({hasText:"Sequence similarity (DTW)"}).locator("strong");
+ await expect(dtw).not.toHaveText("—");
+ await page.getByRole("button",{name:"Analysis",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Regime segmentation and support"})).toBeVisible();
+ await expect(page.locator(".table-scroll").last().locator("tbody tr").first()).toBeVisible();
+ await page.getByRole("button",{name:"Forecast lab",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Leakage-free expanding-window replay"})).toBeVisible();
+ await expect(page.getByText("REPLAY WINDOWS")).toBeVisible();
+});
+
+test("imports Apple Health body-mass XML and rejects entity declarations",async({page})=>{
+ await page.getByRole("button",{name:"Import",exact:true}).click();
+ const xml='<?xml version="1.0"?><HealthData><Record type="HKQuantityTypeIdentifierBodyMass" value="82.1" unit="kg" startDate="2026-01-01T08:00:00Z"/><Record type="HKQuantityTypeIdentifierBodyMass" value="81.9" unit="kg" startDate="2026-01-02T08:00:00Z"/></HealthData>';
+ await page.locator('input[type="file"]').setInputFiles({name:"export.xml",mimeType:"application/xml",buffer:Buffer.from(xml)});
+ await expect(page.getByText(/Imported 2 unique measurements/)).toBeVisible();
+ await page.getByRole("button",{name:"Import",exact:true}).click();
+ const zip=new JSZip();zip.file("apple-health.xml",xml);const archive=await zip.generateAsync({type:"nodebuffer"});
+ await page.locator('input[type="file"]').setInputFiles({name:"health-export.zip",mimeType:"application/zip",buffer:archive});
+ await expect(page.getByText(/Imported 2 unique measurements/)).toBeVisible();
+ await page.getByRole("button",{name:"Import",exact:true}).click();
+ const unsafe='<!DOCTYPE x [<!ENTITY e "x">]><HealthData/>';
+ await page.locator('input[type="file"]').setInputFiles({name:"unsafe.xml",mimeType:"application/xml",buffer:Buffer.from(unsafe)});
+ await expect(page.getByRole("alert")).toContainText("XML document types and entity declarations are not accepted.");
 });
