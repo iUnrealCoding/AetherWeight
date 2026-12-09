@@ -70,3 +70,13 @@ test("imports Apple Health body-mass XML and rejects entity declarations",async(
  await page.locator('input[type="file"]').setInputFiles({name:"unsafe.xml",mimeType:"application/xml",buffer:Buffer.from(unsafe)});
  await expect(page.getByRole("alert")).toContainText("XML entity declarations are not accepted.");
 });
+
+test("keeps imported measurements in-browser without sending them to remote services",async({page})=>{
+ const requests:Array<{url:string;method:string}>=[];
+ page.on("request",request=>requests.push({url:request.url(),method:request.method()}));
+ await page.getByRole("button",{name:"Import",exact:true}).click();
+ await page.locator('input[type="file"]').setInputFiles({name:"private-measurements.csv",mimeType:"text/csv",buffer:Buffer.from("date,weight_kg\\n2026-02-01,80.2\\n2026-02-02,80.1\\n2026-02-03,80.0\\n2026-02-04,79.9")});
+ await expect(page.getByText(/Imported 4 unique measurements/)).toBeVisible();
+ const appOrigin=new URL("http://127.0.0.1:4173").origin;
+ expect(requests.every(request=>new URL(request.url).origin===appOrigin&&request.method==="GET")).toBe(true);
+});
