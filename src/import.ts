@@ -8,6 +8,22 @@ export const MAX_IMPORT_EXPANDED_BYTES=500*1024*1024;
 export const MAX_IMPORT_ENTRY_BYTES=250*1024*1024;
 export const MAX_IMPORT_ZIP_ENTRIES=200;
 export const MAX_IMPORT_RECORDS=MAX_ANALYSIS_OBSERVATIONS;
+
+/**
+ * Parse Apple Health's "YYYY-MM-DD HH:mm:ss +HHMM" timestamps.
+ * The space separator and colonless timezone are accepted by Chromium but
+ * are not consistently parsed by Safari. Normalize to ISO-8601 first.
+ */
+export function parseDateMilliseconds(raw:string):number{
+ const value=raw.trim();
+ const apple=value.match(/^(\\d{4}-\\d{2}-\\d{2})[ T](\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?)(?:\\s*(Z|[+-]\\d{2}:?\\d{2}))?$/i);
+ if(apple){
+  let zone=apple[3]??"Z";
+  if(zone!=="Z"&&!zone.includes(":"))zone=zone.slice(0,3)+":"+zone.slice(3);
+  return Date.parse(apple[1]+"T"+apple[2]+zone);
+ }
+ return Date.parse(value);
+}
 const supported=(name:string)=>/\.(csv|tsv|json|xml)$/i.test(name);
 function enforceTextSize(text:string,name:string){if(new TextEncoder().encode(text).byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`The expanded file ${name} exceeds the 250 MB per-file import limit.`)}
 export function parseRows(rows:Record<string,unknown>[]):Observation[]{
@@ -18,7 +34,7 @@ export function parseRows(rows:Record<string,unknown>[]):Observation[]{
   if(!dateKey||!weightKey)continue;
   const rawDate=row[dateKey],rawText=String(rawDate).trim(),numeric=Number(rawDate),rawValue=Number(row[weightKey]);let t:number;
   if((typeof rawDate==="number"||/^\d+(\.\d+)?$/.test(rawText))&&Number.isFinite(numeric)){t=numeric>1e12?numeric/DAY:numeric>1e9?numeric/86400:numeric>20000&&numeric<100000?numeric-25569:numeric}
-  else{const parsed=Date.parse(rawText);t=Number.isFinite(parsed)?parsed/DAY:NaN}
+  else{const parsed=parseDateMilliseconds(rawText);t=Number.isFinite(parsed)?parsed/DAY:NaN}
   const unit=String(unitKey?row[unitKey]:weightKey.toLowerCase().includes("lb")?"lb":"kg").toLowerCase(),value=unit.includes("lb")||unit.includes("pound")?rawValue*.45359237:rawValue;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
   if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} valid measurements can be analyzed at once.`);
@@ -39,10 +55,12 @@ function parseAppleHealthXml(text:string):Observation[]{
   const attributes:Record<string,string>={};
   for(const attr of match[1]!.matchAll(/([\w:.-]+)\s*=\s*(["'])(.*?)\2/g))attributes[attr[1]!]=attr[3]!;
   if(attributes.type!=="HKQuantityTypeIdentifierBodyMass")continue;
-  const t=Date.parse(attributes.startDate??"")/DAY,v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
+  bodyMassRecords++;
+  const t=parseDateMilliseconds(attributes.startDate??"")/DAY,v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
   if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
  }
+ if(bodyMassRecords>0&&out.length===0)throw new Error(`Found ${bodyMassRecords} Apple Health body-mass records, but none had a valid timestamp and positive weight. The export may be malformed or its date format may be unsupported.`);
  return out;
 }
 export async function readMeasurementFile(file:File):Promise<Observation[]>{
