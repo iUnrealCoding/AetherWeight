@@ -45,10 +45,10 @@ export async function readMeasurementFile(file:File):Promise<Observation[]>{
   const all:Observation[]=[];let expanded=0;
   for(const entry of entries){
    const declared=(entry as unknown as {_data?:{uncompressedSize?:number}})._data?.uncompressedSize;
-   if(typeof declared==="number"&&declared>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 10 MB per-file limit.`);
+   if(typeof declared==="number"&&declared>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 50 MB per-file limit.`);
    const bytes=await entry.async("uint8array");expanded+=bytes.byteLength;
-   if(bytes.byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 10 MB per-file limit.`);
-   if(expanded>MAX_IMPORT_EXPANDED_BYTES)throw new Error("Expanded ZIP contents exceed the 50 MB total import limit.");
+   if(bytes.byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 50 MB per-file limit.`);
+   if(expanded>MAX_IMPORT_EXPANDED_BYTES)throw new Error("Expanded ZIP contents exceed the 250 MB total import limit.");
    const text=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
    all.push(...(entry.name.toLowerCase().endsWith(".json")?parseJson(text):entry.name.toLowerCase().endsWith(".xml")?parseAppleHealthXml(text):parseTabular(text,entry.name)));
    if(all.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
