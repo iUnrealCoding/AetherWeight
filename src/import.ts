@@ -27,7 +27,9 @@ export function parseRows(rows:Record<string,unknown>[]):Observation[]{
 export function parseJson(text:string):Observation[]{const parsed=JSON.parse(text) as unknown;const rows=Array.isArray(parsed)?parsed:parsed&&typeof parsed==="object"&&"records"in parsed?(parsed as {records:unknown}).records:[];if(!Array.isArray(rows))throw new Error("JSON import must be an array of measurements or an object containing a records array.");const objects=rows.filter((row):row is Record<string,unknown>=>!!row&&typeof row==="object"&&!Array.isArray(row));if(objects.length!==rows.length)throw new Error("Every JSON measurement must be an object with date and weight fields.");return parseRows(objects)}
 export function parseTabular(text:string,name:string):Observation[]{const parsed=Papa.parse<Record<string,unknown>>(text,{header:true,skipEmptyLines:true,delimiter:name.toLowerCase().endsWith(".tsv")?"\t":""});const fatal=parsed.errors.find(e=>e.type==="Quotes"||e.type==="Delimiter");if(fatal)throw new Error(`Could not parse ${name}: ${fatal.message}`);return parseRows(parsed.data)}
 function parseAppleHealthXml(text:string):Observation[]{
- // Apple Health exports commonly include a harmless <!DOCTYPE HealthData> declaration.\n // This parser never resolves external entities or builds a DOM, so allow DOCTYPE but reject entity declarations.\n if(/<!ENTITY\\b/i.test(text))throw new Error("XML entity declarations are not accepted.");
+ // Apple Health exports commonly include a harmless <!DOCTYPE HealthData> declaration.
+ // This parser never resolves external entities or builds a DOM, so allow DOCTYPE but reject entity declarations.
+ if(/<!ENTITY\b/i.test(text))throw new Error("XML entity declarations are not accepted.");
  // Scan Record tags directly instead of constructing a full DOM tree. Apple Health
  // exports can be hundreds of MB, and DOMParser multiplies their memory footprint.
  const out:Observation[]=[];
