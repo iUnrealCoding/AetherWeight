@@ -31,10 +31,10 @@ function parseAppleHealthXml(text:string):Observation[]{
  // Scan Record tags directly instead of constructing a full DOM tree. Apple Health
  // exports can be hundreds of MB, and DOMParser multiplies their memory footprint.
  const out:Observation[]=[];
- const records=/<Record\\b([^>]*)\\/?\\s*>/gi;
+ const records=/<Record\b([^>]*)\/?\s*>/gi;
  for(const match of text.matchAll(records)){
   const attributes:Record<string,string>={};
-  for(const attr of match[1]!.matchAll(/([\\w:.-]+)\\s*=\\s*(["'])(.*?)\\2/g))attributes[attr[1]!]=attr[3]!;
+  for(const attr of match[1]!.matchAll(/([\w:.-]+)\s*=\s*(["'])(.*?)\2/g))attributes[attr[1]!]=attr[3]!;
   if(attributes.type!=="HKQuantityTypeIdentifierBodyMass")continue;
   const t=Date.parse(attributes.startDate??"")/DAY,v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
@@ -53,10 +53,10 @@ export async function readMeasurementFile(file:File):Promise<Observation[]>{
   const all:Observation[]=[];let expanded=0;
   for(const entry of entries){
    const declared=(entry as unknown as {_data?:{uncompressedSize?:number}})._data?.uncompressedSize;
-   if(typeof declared==="number"&&declared>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 50 MB per-file limit.`);
+   if(typeof declared==="number"&&declared>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 250 MB per-file limit.`);
    const bytes=await entry.async("uint8array");expanded+=bytes.byteLength;
-   if(bytes.byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 50 MB per-file limit.`);
-   if(expanded>MAX_IMPORT_EXPANDED_BYTES)throw new Error("Expanded ZIP contents exceed the 250 MB total import limit.");
+   if(bytes.byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 250 MB per-file limit.`);
+   if(expanded>MAX_IMPORT_EXPANDED_BYTES)throw new Error("Expanded ZIP contents exceed the 500 MB total import limit.");
    const text=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
    all.push(...(entry.name.toLowerCase().endsWith(".json")?parseJson(text):entry.name.toLowerCase().endsWith(".xml")?parseAppleHealthXml(text):parseTabular(text,entry.name)));
    if(all.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
