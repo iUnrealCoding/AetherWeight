@@ -38,7 +38,7 @@ export function bayesianChangeProbability(data:Observation[],hazard=1/30):number
  if(data.some(p=>!Number.isFinite(p.value)))return [];
  const h=Math.min(.5,Math.max(1e-4,Number.isFinite(hazard)?hazard:1/30));
  const differences=data.slice(1).map((p,i)=>p.value-data[i]!.value);
- const center=median(differences),noiseScale=Math.max(.01,mad(differences)/.6745/Math.SQRT2);
+ const noiseScale=Math.max(.01,mad(differences)/.6745/Math.SQRT2);
  const observationVariance=noiseScale*noiseScale;
  const priorMean=data[0]!.value,priorVariance=Math.max(observationVariance*4,1e-4);
  const logPdf=(y:number,m:number,v:number)=>-.5*(Math.log(2*Math.PI*v)+(y-m)*(y-m)/v);
