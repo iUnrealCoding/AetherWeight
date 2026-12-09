@@ -32,6 +32,8 @@ export async function readMeasurementFile(file:File):Promise<Observation[]>{
  if(name.endsWith(".zip")){
   const zip=await JSZip.loadAsync(file),entries=Object.values(zip.files).filter(entry=>!entry.dir&&supported(entry.name));
   if(entries.length>MAX_IMPORT_ZIP_ENTRIES)throw new Error(`ZIP imports may contain at most ${MAX_IMPORT_ZIP_ENTRIES} supported files.`);
+  const declaredSizes=entries.map(entry=>(entry as unknown as {_data?:{uncompressedSize?:number}})._data?.uncompressedSize);
+  if(declaredSizes.every((size):size is number=>typeof size==="number")&&declaredSizes.reduce((sum,size)=>sum+size,0)>MAX_IMPORT_EXPANDED_BYTES)throw new Error("Expanded ZIP contents exceed the 50 MB total import limit.");
   const all:Observation[]=[];let expanded=0;
   for(const entry of entries){
    const declared=(entry as unknown as {_data?:{uncompressedSize?:number}})._data?.uncompressedSize;
