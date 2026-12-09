@@ -1,6 +1,5 @@
 /// <reference lib="webworker" />
-import {kalmanRts} from "./kalman";import {pelt,bayesianChangeProbability,regimes} from "./changepoints";import {lombScargle} from "./cycles";import {bootstrapForecast,calibrateForecastIntervals} from "./forecast";import {recurrenceQuantification} from "./recurrence";import {dtw} from "./dtw";import {haarWavelet,waveletDenoise} from "./wavelet";import {ensembleForecast} from "./ensemble";import {expandingReplay,tournament} from "./replay";import type {Observation} from "./types";
-export const MAX_ANALYSIS_OBSERVATIONS=5000;
+import {kalmanRts} from "./kalman";import {pelt,bayesianChangeProbability,regimes} from "./changepoints";import {lombScargle} from "./cycles";import {bootstrapForecast,calibrateForecastIntervals} from "./forecast";import {recurrenceQuantification} from "./recurrence";import {dtw} from "./dtw";import {haarWavelet,waveletDenoise} from "./wavelet";import {ensembleForecast} from "./ensemble";import {expandingReplay,tournament} from "./replay";import type {Observation} from "./types";import {MAX_ANALYSIS_OBSERVATIONS} from "./limits";
 type Request={id:string;data:Observation[];compare?:number[]};
 function validate(data:Observation[]){
  if(!Array.isArray(data)||data.length<4)throw new Error("At least four valid measurements are required for analysis.");
