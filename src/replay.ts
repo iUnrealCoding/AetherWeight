@@ -12,7 +12,7 @@ export function expandingReplay(data:Observation[],horizon=14,minTrain=30):Repla
  for(let origin=minimum;origin<data.length;){
   const targetIndex=targetAtOrAfter(data,origin,h);if(targetIndex<0)break;
   const train=data.slice(0,origin),test=data[targetIndex]!,f=bootstrapForecast(train,{horizonDays:h,simulations:500,seed:origin}),p=f.at(-1);
-  if(p)scores.push({origin,horizon:h,actual:test.value,predicted:p.median,error:test.value-p.median,lower:p.lower,upper:p.upper});
+  if(p)scores.push({origin,horizon:h,targetTime:test.t,actual:test.value,predicted:p.median,error:test.value-p.median,lower:p.lower,upper:p.upper});
   origin=targetIndex+1;
  }
  return scores;
