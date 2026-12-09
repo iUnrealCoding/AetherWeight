@@ -1,5 +1,5 @@
 import type {Observation} from "./types";
-export interface AnalysisResult {smooth:unknown[];changePoints:unknown[];bayesianChange:number[];regimes:unknown[];cycles:unknown[];wavelets:unknown[];denoised:number[];forecast:unknown[];ensemble:unknown;recurrence:unknown;dtw:number|null}
+export interface AnalysisResult {smooth:unknown[];changePoints:unknown[];bayesianChange:number[];regimes:unknown[];cycles:unknown[];wavelets:unknown[];denoised:number[];forecast:unknown[];calibrationSamples:number;replay:{origin:number;horizon:number;targetTime:number;actual:number;predicted:number;error:number;lower:number;upper:number}[];tournament:{count:number;mae:number;coverage:number;bias:number};ensemble:unknown;recurrence:unknown;dtw:number|null}
 type WorkerReply={id:string;ok:boolean;result?:AnalysisResult;error?:string};
 export class AnalysisWorkerClient{
  private worker:Worker;private pending=new Map<string,{resolve:(v:AnalysisResult)=>void;reject:(e:Error)=>void}>();
