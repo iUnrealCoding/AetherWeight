@@ -9,7 +9,7 @@ A local-first weight intelligence application for exploring longitudinal measure
 
 - Responsive React dashboard with Overview, Analysis, Discoveries, Forecast Lab, Reports, and Import workspaces
 - Constant-velocity Kalman filter and Rauch–Tung–Striebel smoother, including smoothed velocity and uncertainty
-- PELT change-point segmentation, approximate Bayesian online change probabilities, and regime summaries
+- PELT change-point segmentation, Bayesian online change probabilities, and regime summaries with an explicitly heuristic length-support score
 - Irregular-sample Lomb–Scargle periodograms and Haar wavelet decomposition/denoising
 - Normalized, band-constrained Dynamic Time Warping for recent-vs-historical shape similarity
 - Phase-space recurrence quantification (embedding, delay vectors, Theiler exclusion) with bounded memory and deterministic sampling
