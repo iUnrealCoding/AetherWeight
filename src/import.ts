@@ -26,6 +26,14 @@ export function parseRows(rows:Record<string,unknown>[]):Observation[]{
 }
 export function parseJson(text:string):Observation[]{const parsed=JSON.parse(text) as unknown;const rows=Array.isArray(parsed)?parsed:parsed&&typeof parsed==="object"&&"records"in parsed?(parsed as {records:unknown}).records:[];if(!Array.isArray(rows))throw new Error("JSON import must be an array of measurements or an object containing a records array.");const objects=rows.filter((row):row is Record<string,unknown>=>!!row&&typeof row==="object"&&!Array.isArray(row));if(objects.length!==rows.length)throw new Error("Every JSON measurement must be an object with date and weight fields.");return parseRows(objects)}
 export function parseTabular(text:string,name:string):Observation[]{const parsed=Papa.parse<Record<string,unknown>>(text,{header:true,skipEmptyLines:true,delimiter:name.toLowerCase().endsWith(".tsv")?"\t":""});const fatal=parsed.errors.find(e=>e.type==="Quotes"||e.type==="Delimiter");if(fatal)throw new Error(`Could not parse ${name}: ${fatal.message}`);return parseRows(parsed.data)}
+function parseAppleHealthXml(text:string):Observation[]{
+ if(/<!DOCTYPE|<!ENTITY/i.test(text))throw new Error("XML document types and entity declarations are not accepted.");
+ const doc=new DOMParser().parseFromString(text,"application/xml");
+ if(doc.querySelector("parsererror"))throw new Error("The XML file could not be parsed.");
+ const records=Array.from(doc.querySelectorAll('Record[type="HKQuantityTypeIdentifierBodyMass"]'));
+ if(records.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
+ return records.flatMap(n=>{const t=Date.parse(n.getAttribute("startDate")??"")/DAY,v=Number(n.getAttribute("value")),unit=n.getAttribute("unit")??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;return Number.isFinite(t)&&Number.isFinite(value)&&value>0?[{t:Math.floor(t),value}]:[]});
+}
 export async function readMeasurementFile(file:File):Promise<Observation[]>{
  if(file.size>MAX_IMPORT_FILE_BYTES)throw new Error("Import file exceeds the 25 MB upload limit.");
  const name=file.name.toLowerCase();
@@ -42,7 +50,7 @@ export async function readMeasurementFile(file:File):Promise<Observation[]>{
    if(bytes.byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`Expanded ZIP entry ${entry.name} exceeds the 10 MB per-file limit.`);
    if(expanded>MAX_IMPORT_EXPANDED_BYTES)throw new Error("Expanded ZIP contents exceed the 50 MB total import limit.");
    const text=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
-   all.push(...(entry.name.toLowerCase().endsWith(".json")?parseJson(text):parseTabular(text,entry.name)));
+   all.push(...(entry.name.toLowerCase().endsWith(".json")?parseJson(text):entry.name.toLowerCase().endsWith(".xml")?parseAppleHealthXml(text):parseTabular(text,entry.name)));
    if(all.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
   }
   return all;
@@ -50,12 +58,6 @@ export async function readMeasurementFile(file:File):Promise<Observation[]>{
  if(!supported(name))throw new Error("Unsupported file type. Use CSV, TSV, JSON, Apple Health XML, or ZIP.");
  const text=await file.text();enforceTextSize(text,name);
  if(name.endsWith(".json"))return parseJson(text);
- if(name.endsWith(".xml")){
-  if(/<!DOCTYPE|<!ENTITY/i.test(text))throw new Error("XML document types and entity declarations are not accepted.");
-  const doc=new DOMParser().parseFromString(text,"application/xml");if(doc.querySelector("parsererror"))throw new Error("The XML file could not be parsed.");
-  const records=Array.from(doc.querySelectorAll('Record[type="HKQuantityTypeIdentifierBodyMass"]'));
-  if(records.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
-  return records.flatMap(n=>{const t=Date.parse(n.getAttribute("startDate")??"")/DAY,v=Number(n.getAttribute("value")),unit=n.getAttribute("unit")??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;return Number.isFinite(t)&&Number.isFinite(value)&&value>0?[{t:Math.floor(t),value}]:[]});
- }
+ if(name.endsWith(".xml"))return parseAppleHealthXml(text);
  return parseTabular(text,name);
 }
