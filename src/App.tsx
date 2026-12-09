@@ -6,7 +6,7 @@ import type {Observation,ForecastPoint,Regime,ChangePoint,Estimate} from "./type
 import {createAnalysisWorker} from "./analysis-client";
 import {safeCsvCell} from "./security";
 import {slope,median,mad} from "./statistics";
-type Result={smooth:Estimate[];changePoints:ChangePoint[];bayesianChange:number[];regimes:Regime[];cycles:{period:number;power:number}[];wavelets:{level:number;energy:number}[];denoised:number[];forecast:ForecastPoint[];calibrationSamples:number;ensemble:{points:ForecastPoint[];scores:{model:string;mae:number;bias:number;weight:number}[]};recurrence:{recurrenceRate:number;determinism:number;meanDiagonal:number};dtw:number|null};
+type Result={smooth:Estimate[];changePoints:ChangePoint[];bayesianChange:number[];regimes:Regime[];cycles:{period:number;power:number}[];wavelets:{level:number;energy:number}[];denoised:number[];forecast:ForecastPoint[];calibrationSamples:number;replay:{origin:number;horizon:number;targetTime:number;actual:number;predicted:number;error:number;lower:number;upper:number}[];tournament:{count:number;mae:number;coverage:number;bias:number};ensemble:{points:ForecastPoint[];scores:{model:string;mae:number;bias:number;weight:number}[]};recurrence:{recurrenceRate:number;determinism:number;meanDiagonal:number};dtw:number|null};
 type Tab="Overview"|"Analysis"|"Discoveries"|"Forecast lab"|"Reports"|"Import";
 const DAY=86400000;
 function demo():Observation[]{return Array.from({length:180},(_,i)=>({t:Math.floor(Date.UTC(2026,0,1)/DAY)+i,value:82.4-.018*i+Math.sin(i/8)*.22+Math.sin(i/27)*.35+((i*17)%11-5)*.035}))}
