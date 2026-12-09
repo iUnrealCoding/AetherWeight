@@ -37,7 +37,7 @@ Forecasts, change-point scores, recurrence metrics, and regime confidence are mo
 
 ## Development
 
-Requires Node.js 22 (Node.js 20.19+ is the minimum supported runtime).
+Requires Node.js 22.x, matching the CI and deployment runtime.
 
 ```bash
 npm install
