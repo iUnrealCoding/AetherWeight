@@ -19,7 +19,9 @@
     "@vitejs/plugin-react": "^5.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/papaparse": "^5.3.16"
+    "@types/papaparse": "^5.3.16",
+    "@playwright/test": "^1.65.2",
+    "@axe-core/playwright": "^4.14.1"
   },
   "dependencies": {
     "jspdf": "^4.2.1",
