@@ -1,9 +1,10 @@
 import {describe,it,expect} from "vitest";
 import JSZip from "jszip";
-import {parseRows,parseJson,parseTabular,readMeasurementFile,parseDateMilliseconds,MAX_IMPORT_FILE_BYTES,MAX_IMPORT_EXPANDED_BYTES,MAX_IMPORT_ENTRY_BYTES,MAX_IMPORT_ZIP_ENTRIES,MAX_IMPORT_RECORDS} from "../src/import";
+import {parseRows,parseJson,parseTabular,readMeasurementFile,parseDateMilliseconds,collapseDailyObservations,MAX_IMPORT_FILE_BYTES,MAX_IMPORT_EXPANDED_BYTES,MAX_IMPORT_ENTRY_BYTES,MAX_IMPORT_ZIP_ENTRIES,MAX_IMPORT_RECORDS} from "../src/import";
 import {MAX_ANALYSIS_OBSERVATIONS} from "../src/limits";
 describe("measurement ingestion",()=>{
  it("exposes the expanded upload and dataset capacity limits",()=>{expect(MAX_IMPORT_FILE_BYTES).toBe(250*1024*1024);expect(MAX_IMPORT_EXPANDED_BYTES).toBe(500*1024*1024);expect(MAX_IMPORT_ENTRY_BYTES).toBe(250*1024*1024);expect(MAX_IMPORT_ZIP_ENTRIES).toBe(200);expect(MAX_IMPORT_RECORDS).toBe(50000);expect(MAX_IMPORT_RECORDS).toBe(MAX_ANALYSIS_OBSERVATIONS)});
+ it("collapses same-day readings by median, independent of input order",()=>{const r=collapseDailyObservations([{t:2,value:80},{t:1,value:70},{t:1,value:71},{t:1,value:140},{t:2,value:82}]);expect(r).toEqual([{t:1,value:71},{t:2,value:81}])});
  it("normalizes Apple Health timezone timestamps to Safari-safe ISO dates",()=>{expect(new Date(parseDateMilliseconds("2024-01-02 08:00:00 +0100")).toISOString()).toBe("2024-01-02T07:00:00.000Z");expect(new Date(parseDateMilliseconds("2024-01-02 08:00:00 -0500")).toISOString()).toBe("2024-01-02T13:00:00.000Z");expect(new Date(parseDateMilliseconds("2024-01-02T08:00:00+01:00")).toISOString()).toBe("2024-01-02T07:00:00.000Z")});
  it("normalizes kilograms and pounds and removes invalid values",()=>{const r=parseRows([{date:"2024-01-01",weight_kg:"80"},{date:"2024-01-02",weight_lb:"176.3698"},{date:"bad",weight_kg:82},{date:"2024-01-03",weight_kg:-4}]);expect(r).toHaveLength(2);expect(r[0]!.value).toBe(80);expect(r[1]!.value).toBeCloseTo(80,1)});
  it("recognizes Unix seconds, milliseconds and Excel serial dates",()=>{const r=parseRows([{date:1704067200,weight_kg:80},{date:1704067200000,weight_kg:81},{date:45292,weight_kg:82}]);expect(r.map(p=>p.t)).toEqual([19723,19723,19723])});
