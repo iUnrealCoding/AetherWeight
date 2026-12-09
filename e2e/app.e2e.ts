@@ -48,7 +48,7 @@ test("exposes advanced discoveries, regime confidence and historical replay",asy
  const dtw=page.locator(".discovery").filter({hasText:"Sequence similarity (DTW)"}).locator("strong");
  await expect(dtw).not.toHaveText("—");
  await page.getByRole("button",{name:"Analysis",exact:true}).click();
- await expect(page.getByRole("heading",{name:"Regime segmentation and confidence"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Regime segmentation and support"})).toBeVisible();
  await expect(page.locator(".table-scroll").last().locator("tbody tr").first()).toBeVisible();
  await page.getByRole("button",{name:"Forecast lab",exact:true}).click();
  await expect(page.getByRole("heading",{name:"Leakage-free expanding-window replay"})).toBeVisible();
