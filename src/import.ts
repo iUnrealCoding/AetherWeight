@@ -42,7 +42,7 @@ export function parseDateMilliseconds(raw:string):number{
  * Converting a local timestamp to UTC before flooring can move readings just
  * after local midnight onto the previous day. */
 export function parseDateDay(raw:string):number{
- const value=raw.trim(),calendar=value.match(/^(\\d{4}-\\d{2}-\\d{2})[ T]/);
+ const value=raw.trim(),calendar=value.match(/^(\d{4}-\d{2}-\d{2})[ T]/);
  if(calendar){const day=Date.parse(calendar[1]+"T00:00:00Z")/DAY;return Number.isFinite(day)?Math.floor(day):NaN}
  const milliseconds=parseDateMilliseconds(value);return Number.isFinite(milliseconds)?Math.floor(milliseconds/DAY):NaN;
 }
