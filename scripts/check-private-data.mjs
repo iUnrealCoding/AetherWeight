@@ -5,7 +5,7 @@ const tracked = execFileSync("git", ["ls-files", "-z"], {encoding: "utf8"})
   .split("\0")
   .filter(Boolean);
 
-const sensitivePath = /(^|\/)(apple_health_export|health_exports?|personal-data|private-data)(\/|$)|(^|\/)export(_cda)?\.xml$|\.(gpx|fit|tcx|healthdata)$/i;
+const sensitivePath = /(^|\/)(apple_health_export|health_exports?|personal-data|private-data)(\/|$)|(^|\/)(export(_cda)?|apple_health_export|health[-_]export)\.(xml|zip)$|\.(gpx|fit|tcx|healthdata)$/i;
 const suspiciousCsvName = /(^|\/)(weight-history|body-mass|measurements-private|health-export)[^/]*\.csv$/i;
 const signatureChecks = [
   /<!DOCTYPE\s+HealthData\b/i,
