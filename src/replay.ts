@@ -1,4 +1,33 @@
 import type {Observation,ReplayScore} from "./types";import {bootstrapForecast} from "./forecast";import {ensembleForecast} from "./ensemble";
-export function expandingReplay(data:Observation[],horizon=14,minTrain=30):ReplayScore[]{const scores:ReplayScore[]=[];for(let origin=minTrain;origin+horizon<=data.length;origin+=horizon){const train=data.slice(0,origin),test=data[origin+horizon-1]!,f=bootstrapForecast(train,{horizonDays:horizon,simulations:500,seed:origin}),p=f[f.length-1];if(!p)continue;scores.push({origin,horizon,actual:test.value,predicted:p.median,error:test.value-p.median,lower:p.lower,upper:p.upper})}return scores}
-export function ensembleReplay(data:Observation[],horizon=14,minTrain=30):ReplayScore[]{const scores:ReplayScore[]=[];for(let origin=minTrain;origin+horizon<=data.length;origin+=horizon){const train=data.slice(0,origin),test=data[origin+horizon-1]!,p=ensembleForecast(train,horizon).points.at(-1);if(!p)continue;scores.push({origin,horizon,actual:test.value,predicted:p.median,error:test.value-p.median,lower:p.lower,upper:p.upper})}return scores}
-export function tournament(scores:ReplayScore[]){if(!scores.length)return{count:0,mae:NaN,coverage:NaN,bias:NaN};return{count:scores.length,mae:scores.reduce((s,p)=>s+Math.abs(p.error),0)/scores.length,coverage:scores.filter(p=>p.actual>=p.lower&&p.actual<=p.upper).length/scores.length,bias:scores.reduce((s,p)=>s+p.error,0)/scores.length}}
+function targetAtOrAfter(data:Observation[],start:number,horizonDays:number):number{
+ const targetTime=data[start-1]!.t+horizonDays;let lo=start,hi=data.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(data[mid]!.t<targetTime)lo=mid+1;else hi=mid}
+ return lo<data.length?lo:-1;
+}
+/** Expanding-window replay: every forecast uses only observations before its origin.
+ * The target is selected by elapsed calendar days, not by row count, so sparse
+ * and irregular measurement schedules do not silently change the horizon. */
+export function expandingReplay(data:Observation[],horizon=14,minTrain=30):ReplayScore[]{
+ const scores:ReplayScore[]=[],h=Math.max(1,Number.isFinite(horizon)?horizon:14),minimum=Math.max(4,Math.floor(minTrain));
+ for(let origin=minimum;origin<data.length;){
+  const targetIndex=targetAtOrAfter(data,origin,h);if(targetIndex<0)break;
+  const train=data.slice(0,origin),test=data[targetIndex]!,f=bootstrapForecast(train,{horizonDays:h,simulations:500,seed:origin}),p=f.at(-1);
+  if(p)scores.push({origin,horizon:h,actual:test.value,predicted:p.median,error:test.value-p.median,lower:p.lower,upper:p.upper});
+  origin=targetIndex+1;
+ }
+ return scores;
+}
+export function ensembleReplay(data:Observation[],horizon=14,minTrain=30):ReplayScore[]{
+ const scores:ReplayScore[]=[],h=Math.max(1,Number.isFinite(horizon)?horizon:14),minimum=Math.max(4,Math.floor(minTrain));
+ for(let origin=minimum;origin<data.length;){
+  const targetIndex=targetAtOrAfter(data,origin,h);if(targetIndex<0)break;
+  const train=data.slice(0,origin),test=data[targetIndex]!,p=ensembleForecast(train,h).points.at(-1);
+  if(p)scores.push({origin,horizon:h,actual:test.value,predicted:p.median,error:test.value-p.median,lower:p.lower,upper:p.upper});
+  origin=targetIndex+1;
+ }
+ return scores;
+}
+export function tournament(scores:ReplayScore[]){
+ if(!scores.length)return{count:0,mae:NaN,coverage:NaN,bias:NaN};
+ return{count:scores.length,mae:scores.reduce((s,p)=>s+Math.abs(p.error),0)/scores.length,coverage:scores.filter(p=>p.actual>=p.lower&&p.actual<=p.upper).length/scores.length,bias:scores.reduce((s,p)=>s+p.error,0)/scores.length};
+}
