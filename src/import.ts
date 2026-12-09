@@ -59,9 +59,9 @@ function parseAppleHealthXml(text:string):Observation[]{
   bodyMassRecords++;
   const t=parseDateMilliseconds(attributes.startDate??"")/DAY,v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
-  if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most \${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
+  if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
  }
- if(bodyMassRecords>0&&out.length===0)throw new Error(`Found \${bodyMassRecords} Apple Health body-mass records, but none had a valid timestamp and positive weight. The export may be malformed or its date format may be unsupported.`);
+ if(bodyMassRecords>0&&out.length===0)throw new Error(`Found ${bodyMassRecords} Apple Health body-mass records, but none had a valid timestamp and positive weight. The export may be malformed or its date format may be unsupported.`);
  return out;
 }
 export async function readMeasurementFile(file:File):Promise<Observation[]>{
