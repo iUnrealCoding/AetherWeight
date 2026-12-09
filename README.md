@@ -29,7 +29,7 @@ The GitHub repository is intentionally public. Do not commit personal measuremen
 
 ## Import and processing limits
 
-To avoid unbounded browser memory or quadratic analysis work, a single import file is limited to 25 MB, expanded ZIP contents to 50 MB total, each expanded ZIP entry to 10 MB, and ZIP imports to 50 supported files. The analysis pipeline accepts up to 5,000 unique observations at a time. Larger histories should be narrowed to the period being studied before import.
+To keep browser memory and analysis work bounded while supporting large Apple Health exports, a single import file is limited to 250 MB, expanded ZIP contents to 500 MB total, each expanded ZIP entry to 250 MB, and ZIP imports to 200 supported files. The analysis pipeline accepts up to 50,000 measurements at a time. Apple Health XML is scanned directly rather than expanded into a full DOM tree to reduce peak memory use. Very large imports can still require substantial browser memory; close other heavy tabs if the browser struggles.
 
 ## Forecast and statistical limitations
 
