@@ -60,6 +60,7 @@ test("imports Apple Health body-mass XML and rejects entity declarations",async(
  const xml='<?xml version="1.0"?><HealthData><Record type="HKQuantityTypeIdentifierBodyMass" value="82.1" unit="kg" startDate="2026-01-01T08:00:00Z"/><Record type="HKQuantityTypeIdentifierBodyMass" value="81.9" unit="kg" startDate="2026-01-02T08:00:00Z"/></HealthData>';
  await page.locator('input[type="file"]').setInputFiles({name:"export.xml",mimeType:"application/xml",buffer:Buffer.from(xml)});
  await expect(page.getByText(/Imported 2 unique measurements/)).toBeVisible();
+ await page.getByRole("button",{name:"Import",exact:true}).click();
  const unsafe='<!DOCTYPE x [<!ENTITY e "x">]><HealthData/>';
  await page.locator('input[type="file"]').setInputFiles({name:"unsafe.xml",mimeType:"application/xml",buffer:Buffer.from(unsafe)});
  await expect(page.getByRole("alert")).toContainText("XML document types and entity declarations are not accepted.");
