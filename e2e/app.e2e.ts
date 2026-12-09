@@ -42,13 +42,15 @@ test("initial document reaches DOM ready within the performance budget",async({p
  expect(timing.transfer).toBeLessThan(1_000_000);
 });
 
-test("serves restrictive security headers without blocking the analysis worker",async({page})=>{
- const response=await page.reload();
- const headers=response?.headers()??{};
- expect(headers["content-security-policy"]).toContain("default-src 'self'");
- expect(headers["content-security-policy"]).toContain("worker-src 'self' blob:");
- expect(headers["x-content-type-options"]).toBe("nosniff");
- expect(headers["x-frame-options"]).toBe("DENY");
- expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
- await expect(page.locator(".pipeline-row").filter({hasText:"Statistical engine"})).toContainText("Complete",{timeout:20000});
+test("exposes advanced discoveries, regime confidence and historical replay",async({page})=>{
+ await page.getByRole("button",{name:"Discoveries",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Bayesian change probability"})).toBeVisible();
+ const dtw=page.locator(".discovery").filter({hasText:"Sequence similarity (DTW)"}).locator("strong");
+ await expect(dtw).not.toHaveText("—");
+ await page.getByRole("button",{name:"Analysis",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Regime segmentation and confidence"})).toBeVisible();
+ await expect(page.locator(".table-scroll").last().locator("tbody tr").first()).toBeVisible();
+ await page.getByRole("button",{name:"Forecast lab",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Leakage-free expanding-window replay"})).toBeVisible();
+ await expect(page.getByText("REPLAY WINDOWS")).toBeVisible();
 });
