@@ -80,3 +80,14 @@ test("keeps imported measurements in-browser without sending them to remote serv
  const appOrigin=new URL("http://127.0.0.1:4173").origin;
  expect(requests.every(request=>new URL(request.url).origin===appOrigin&&request.method==="GET")).toBe(true);
 });
+
+test("chart ranges use elapsed calendar days for irregular measurement histories",async({page})=>{
+ await page.getByRole("button",{name:"Import",exact:true}).click();
+ await page.locator('input[type="file"]').setInputFiles({name:"irregular-history.csv",mimeType:"text/csv",buffer:Buffer.from("date,weight_kg\n2026-01-01,82\n2026-01-10,81.9\n2026-02-01,81.8\n2026-02-10,81.7")});
+ await expect(page.getByText(/Imported 4 unique measurements/)).toBeVisible();
+ const range=page.getByLabel("Chart history range");
+ await range.selectOption("30");
+ await expect(page.getByText("2 displayed records")).toBeVisible();
+ await range.selectOption("all");
+ await expect(page.getByText("4 displayed records")).toBeVisible();
+});
