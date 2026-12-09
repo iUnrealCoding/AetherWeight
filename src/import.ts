@@ -16,7 +16,7 @@ export const MAX_IMPORT_RECORDS=MAX_ANALYSIS_OBSERVATIONS;
  */
 export function parseDateMilliseconds(raw:string):number{
  const value=raw.trim();
- const apple=value.match(/^(\\d{4}-\\d{2}-\\d{2})[ T](\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?)(?:\\s*(Z|[+-]\\d{2}:?\\d{2}))?$/i);
+ const apple=value.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2}(?:\.\d+)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i);
  if(apple){
   let zone=apple[3]??"Z";
   if(zone!=="Z"&&!zone.includes(":"))zone=zone.slice(0,3)+":"+zone.slice(3);
@@ -50,6 +50,7 @@ function parseAppleHealthXml(text:string):Observation[]{
  // Scan Record tags directly instead of constructing a full DOM tree. Apple Health
  // exports can be hundreds of MB, and DOMParser multiplies their memory footprint.
  const out:Observation[]=[];
+ let bodyMassRecords=0;
  const records=/<Record\b([^>]*)\/?\s*>/gi;
  for(const match of text.matchAll(records)){
   const attributes:Record<string,string>={};
@@ -58,9 +59,9 @@ function parseAppleHealthXml(text:string):Observation[]{
   bodyMassRecords++;
   const t=parseDateMilliseconds(attributes.startDate??"")/DAY,v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
-  if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
+  if(out.length>MAX_IMPORT_RECORDS)throw new Error(\`Import limit exceeded: at most \${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.\`);
  }
- if(bodyMassRecords>0&&out.length===0)throw new Error(`Found ${bodyMassRecords} Apple Health body-mass records, but none had a valid timestamp and positive weight. The export may be malformed or its date format may be unsupported.`);
+ if(bodyMassRecords>0&&out.length===0)throw new Error(\`Found \${bodyMassRecords} Apple Health body-mass records, but none had a valid timestamp and positive weight. The export may be malformed or its date format may be unsupported.\`);
  return out;
 }
 export async function readMeasurementFile(file:File):Promise<Observation[]>{
