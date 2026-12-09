@@ -3,7 +3,7 @@ import { mad, median, slope } from "./statistics";
 /** PELT with robustly winsorized SSE segment costs and O(1) prefix-sum cost queries. */
 export function pelt(data:Observation[],penalty=6,minSegment=4):ChangePoint[]{
  const x=data.map(d=>d.value),n=x.length;if(n<2*minSegment)return[];
- const center=median(x),scale=Math.max(1e-8,mad(x)),clipped=x.map(v=>Math.max(center-4*scale,Math.min(center+4*scale,v)));
+ const center=median(x),scale=Math.max(1e-8,mad(x)),clipped=x.map(v=>(Math.max(center-4*scale,Math.min(center+4*scale,v))-center)/scale);
  const sum:number[]=Array(n+1).fill(0),sq:number[]=Array(n+1).fill(0);
  for(let i=0;i<n;i++){sum[i+1]=sum[i]!+clipped[i]!;sq[i+1]=sq[i]!+clipped[i]!*clipped[i]!}
  const cost=(a:number,b:number)=>{const count=b-a,s=sum[b]!-sum[a]!,ss=sq[b]!-sq[a]!;return Math.max(0,ss-s*s/count)};
