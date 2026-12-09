@@ -6,7 +6,7 @@ describe("extended forecasting and signal analysis",()=>{
  it("denoises without changing signal length",()=>{const x=[1,1,1.1,10,1,1,1];expect(waveletDenoise(x)).toHaveLength(x.length)});
  it("produces normalized model weights",()=>{const s=evaluateModels(series(100,i=>80-.02*i+Math.sin(i/5)),7,30);expect(s.reduce((a,b)=>a+b.weight,0)).toBeCloseTo(1,6);expect(s.every(v=>v.weight>=0)).toBe(true)});
  it("creates an ensemble forecast",()=>{const e=ensembleForecast(series(80,i=>80-.02*i),14);expect(e.points).toHaveLength(14);expect(e.scores.length).toBeGreaterThan(1)});
- it("replay evaluates the end of the forecast horizon, not its first day",()=>{const x=series(60,i=>80+i);const r=expandingReplay(x,5,20);expect(r[0]!.actual).toBe(44)});
+ it("replay evaluates the end of the forecast horizon, not its first day",()=>{const x=series(60,i=>80+i);const r=expandingReplay(x,5,20);expect(r[0]!.actual).toBe(104)});
  it("runs the ensemble tournament out of sample",()=>{const r=ensembleReplay(series(80,i=>80-.01*i),7,30);expect(tournament(r).count).toBe(r.length)});
  it("widens forecast intervals by held-out absolute residual quantile",()=>{const f=bootstrapForecast(series(40,i=>80+i*.01),{horizonDays:2,simulations:100});const c=calibrateForecastIntervals(f,[2,3,4,5]);expect(c[0]!.upper-c[0]!.median).toBeGreaterThanOrEqual(4)});
 });
