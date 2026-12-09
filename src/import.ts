@@ -2,12 +2,26 @@ import Papa from "papaparse";
 import JSZip from "jszip";
 import type {Observation} from "./types";
 import {MAX_ANALYSIS_OBSERVATIONS} from "./limits";
+import {median} from "./statistics";
 const DAY=86400000;
 export const MAX_IMPORT_FILE_BYTES=250*1024*1024;
 export const MAX_IMPORT_EXPANDED_BYTES=500*1024*1024;
 export const MAX_IMPORT_ENTRY_BYTES=250*1024*1024;
 export const MAX_IMPORT_ZIP_ENTRIES=200;
 export const MAX_IMPORT_RECORDS=MAX_ANALYSIS_OBSERVATIONS;
+
+/** Collapse same-calendar-day readings deterministically using the median.
+ * This avoids letting ZIP entry order decide which measurement survives and
+ * limits the influence of accidental duplicate or anomalous same-day values. */
+export function collapseDailyObservations(data:Observation[]):Observation[]{
+ const groups=new Map<number,number[]>();
+ for(const point of data){
+  if(!Number.isFinite(point.t)||!Number.isFinite(point.value)||point.value<=0)continue;
+  const day=Math.floor(point.t),values=groups.get(day)??[];
+  values.push(point.value);groups.set(day,values);
+ }
+ return [...groups].map(([t,values])=>({t,value:median(values)})).sort((a,b)=>a.t-b.t);
+}
 
 /**
  * Parse Apple Health's "YYYY-MM-DD HH:mm:ss +HHMM" timestamps.
@@ -24,6 +38,14 @@ export function parseDateMilliseconds(raw:string):number{
  }
  return Date.parse(value);
 }
+/** Preserve the calendar date written by the source for day-level records.
+ * Converting a local timestamp to UTC before flooring can move readings just
+ * after local midnight onto the previous day. */
+export function parseDateDay(raw:string):number{
+ const value=raw.trim(),calendar=value.match(/^(\d{4}-\d{2}-\d{2})[ T]/);
+ if(calendar){const day=Date.parse(calendar[1]+"T00:00:00Z")/DAY;return Number.isFinite(day)?Math.floor(day):NaN}
+ const milliseconds=parseDateMilliseconds(value);return Number.isFinite(milliseconds)?Math.floor(milliseconds/DAY):NaN;
+}
 const supported=(name:string)=>/\.(csv|tsv|json|xml)$/i.test(name);
 function enforceTextSize(text:string,name:string){if(new TextEncoder().encode(text).byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`The expanded file ${name} exceeds the 250 MB per-file import limit.`)}
 export function parseRows(rows:Record<string,unknown>[]):Observation[]{
@@ -34,7 +56,7 @@ export function parseRows(rows:Record<string,unknown>[]):Observation[]{
   if(!dateKey||!weightKey)continue;
   const rawDate=row[dateKey],rawText=String(rawDate).trim(),numeric=Number(rawDate),rawValue=Number(row[weightKey]);let t:number;
   if((typeof rawDate==="number"||/^\d+(\.\d+)?$/.test(rawText))&&Number.isFinite(numeric)){t=numeric>1e12?numeric/DAY:numeric>1e9?numeric/86400:numeric>20000&&numeric<100000?numeric-25569:numeric}
-  else{const parsed=parseDateMilliseconds(rawText);t=Number.isFinite(parsed)?parsed/DAY:NaN}
+  else{t=parseDateDay(rawText)}
   const unit=String(unitKey?row[unitKey]:weightKey.toLowerCase().includes("lb")?"lb":"kg").toLowerCase(),value=unit.includes("lb")||unit.includes("pound")?rawValue*.45359237:rawValue;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
   if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} valid measurements can be analyzed at once.`);
@@ -57,7 +79,7 @@ function parseAppleHealthXml(text:string):Observation[]{
   for(const attr of match[1]!.matchAll(/([\w:.-]+)\s*=\s*(["'])(.*?)\2/g))attributes[attr[1]!]=attr[3]!;
   if(attributes.type!=="HKQuantityTypeIdentifierBodyMass")continue;
   bodyMassRecords++;
-  const t=parseDateMilliseconds(attributes.startDate??"")/DAY,v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
+  const t=parseDateDay(attributes.startDate??""),v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
   if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
   if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
  }
