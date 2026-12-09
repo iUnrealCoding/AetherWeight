@@ -11,10 +11,10 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8",
-    "vite": "^6.0.5"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
-    "jspdf": "^2.5.2"
+    "jspdf": "^4.2.1"
   }
 }
