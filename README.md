@@ -6,7 +6,7 @@ Production application: https://aetherweight.vercel.app
 
 ## Repository scope
 
-This repository contains the TypeScript analysis engine and CI verification pipeline. The production web application is deployed separately; these modules are not yet wired into every screen of the live application.
+This repository contains the responsive React application, TypeScript analysis engine, browser worker, import pipeline and CI verification workflow. The production application remains on its existing deployment until the current preview has passed browser acceptance checks.
 
 ## Development
 
