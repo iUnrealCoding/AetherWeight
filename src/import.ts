@@ -2,13 +2,13 @@ import Papa from "papaparse";
 import JSZip from "jszip";
 import type {Observation} from "./types";
 const DAY=86400000;
-export const MAX_IMPORT_FILE_BYTES=100*1024*1024;
-export const MAX_IMPORT_EXPANDED_BYTES=250*1024*1024;
-export const MAX_IMPORT_ENTRY_BYTES=50*1024*1024;
-export const MAX_IMPORT_ZIP_ENTRIES=100;
-export const MAX_IMPORT_RECORDS=10000;
+export const MAX_IMPORT_FILE_BYTES=250*1024*1024;
+export const MAX_IMPORT_EXPANDED_BYTES=500*1024*1024;
+export const MAX_IMPORT_ENTRY_BYTES=250*1024*1024;
+export const MAX_IMPORT_ZIP_ENTRIES=200;
+export const MAX_IMPORT_RECORDS=50000;
 const supported=(name:string)=>/\.(csv|tsv|json|xml)$/i.test(name);
-function enforceTextSize(text:string,name:string){if(new TextEncoder().encode(text).byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`The expanded file ${name} exceeds the 50 MB per-file import limit.`)}
+function enforceTextSize(text:string,name:string){if(new TextEncoder().encode(text).byteLength>MAX_IMPORT_ENTRY_BYTES)throw new Error(`The expanded file ${name} exceeds the 250 MB per-file import limit.`)}
 export function parseRows(rows:Record<string,unknown>[]):Observation[]{
  if(rows.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
  const out:Observation[]=[];
@@ -28,20 +28,28 @@ export function parseJson(text:string):Observation[]{const parsed=JSON.parse(tex
 export function parseTabular(text:string,name:string):Observation[]{const parsed=Papa.parse<Record<string,unknown>>(text,{header:true,skipEmptyLines:true,delimiter:name.toLowerCase().endsWith(".tsv")?"\t":""});const fatal=parsed.errors.find(e=>e.type==="Quotes"||e.type==="Delimiter");if(fatal)throw new Error(`Could not parse ${name}: ${fatal.message}`);return parseRows(parsed.data)}
 function parseAppleHealthXml(text:string):Observation[]{
  if(/<!DOCTYPE|<!ENTITY/i.test(text))throw new Error("XML document types and entity declarations are not accepted.");
- const doc=new DOMParser().parseFromString(text,"application/xml");
- if(doc.querySelector("parsererror"))throw new Error("The XML file could not be parsed.");
- const records=Array.from(doc.querySelectorAll('Record[type="HKQuantityTypeIdentifierBodyMass"]'));
- if(records.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
- return records.flatMap(n=>{const t=Date.parse(n.getAttribute("startDate")??"")/DAY,v=Number(n.getAttribute("value")),unit=n.getAttribute("unit")??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;return Number.isFinite(t)&&Number.isFinite(value)&&value>0?[{t:Math.floor(t),value}]:[]});
+ // Scan Record tags directly instead of constructing a full DOM tree. Apple Health
+ // exports can be hundreds of MB, and DOMParser multiplies their memory footprint.
+ const out:Observation[]=[];
+ const records=/<Record\\b([^>]*)\\/?\\s*>/gi;
+ for(const match of text.matchAll(records)){
+  const attributes:Record<string,string>={};
+  for(const attr of match[1]!.matchAll(/([\\w:.-]+)\\s*=\\s*(["'])(.*?)\\2/g))attributes[attr[1]!]=attr[3]!;
+  if(attributes.type!=="HKQuantityTypeIdentifierBodyMass")continue;
+  const t=Date.parse(attributes.startDate??"")/DAY,v=Number(attributes.value),unit=attributes.unit??"kg",value=unit.toLowerCase().includes("lb")?v*.45359237:v;
+  if(Number.isFinite(t)&&Number.isFinite(value)&&value>0)out.push({t:Math.floor(t),value});
+  if(out.length>MAX_IMPORT_RECORDS)throw new Error(`Import limit exceeded: at most ${MAX_IMPORT_RECORDS.toLocaleString()} measurements can be analyzed at once.`);
+ }
+ return out;
 }
 export async function readMeasurementFile(file:File):Promise<Observation[]>{
- if(file.size>MAX_IMPORT_FILE_BYTES)throw new Error("Import file exceeds the 100 MB upload limit.");
+ if(file.size>MAX_IMPORT_FILE_BYTES)throw new Error("Import file exceeds the 250 MB upload limit.");
  const name=file.name.toLowerCase();
  if(name.endsWith(".zip")){
   const zip=await JSZip.loadAsync(file),entries=Object.values(zip.files).filter(entry=>!entry.dir&&supported(entry.name));
   if(entries.length>MAX_IMPORT_ZIP_ENTRIES)throw new Error(`ZIP imports may contain at most ${MAX_IMPORT_ZIP_ENTRIES} supported files.`);
   const declaredSizes=entries.map(entry=>(entry as unknown as {_data?:{uncompressedSize?:number}})._data?.uncompressedSize);
-  if(declaredSizes.every((size):size is number=>typeof size==="number")&&declaredSizes.reduce((sum,size)=>sum+size,0)>MAX_IMPORT_EXPANDED_BYTES)throw new Error("Expanded ZIP contents exceed the 250 MB total import limit.");
+  if(declaredSizes.every((size):size is number=>typeof size==="number")&&declaredSizes.reduce((sum,size)=>sum+size,0)>MAX_IMPORT_EXPANDED_BYTES)throw new Error("Expanded ZIP contents exceed the 500 MB total import limit.");
   const all:Observation[]=[];let expanded=0;
   for(const entry of entries){
    const declared=(entry as unknown as {_data?:{uncompressedSize?:number}})._data?.uncompressedSize;
